@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CRAZYTYPE KEYBOARD ADMIN PANEL</title>
+<style>
+  :root {
+    --bg: #0a0e18;
+    --card: #121a2a;
+    --line: #1e2a42;
+    --text: #eef4ff;
+    --muted: #8b9bb8;
+    --accent: #3b9eff;
+    --green: #2dd4a8;
+    --danger: #ff5c7a;
+    --warn: #ffc14d;
+    --ice: #7ec8ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -5%, #14305a 0%, transparent 55%),
+      radial-gradient(700px 400px at 90% 10%, #1a2040 0%, transparent 50%),
+      var(--bg);
+    color: var(--text); min-height: 100vh;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 80px; }
+
+  /* Header */
+  .hero {
+    text-align: center; padding: 22px 14px 18px;
+    border: 1px solid var(--line); border-radius: 20px;
+    background: linear-gradient(135deg, #0e1c34, #122038 50%, #0c1830);
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    margin: 0; font-size: clamp(1.15rem, 4vw, 1.75rem);
+    letter-spacing: 0.08em; font-weight: 900; text-transform: uppercase;
+    background: linear-gradient(90deg, #fff, var(--ice));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 10px 18px; justify-content: center;
+    margin-top: 12px; font-size: 13px; color: var(--muted);
+  }
+  .meta b { color: var(--text); font-weight: 700; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+         display: inline-block; margin-right: 6px; box-shadow: 0 0 8px var(--green); }
+
+  /* Stats row */
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px;
+  }
+  @media (max-width: 700px) { .stats { grid-template-columns: 1fr 1fr; } }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px; text-align: center;
+  }
+  .stat-card .n { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.5px; }
+  .stat-card .l { font-size: 11px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: .06em; }
+  .n.ok { color: var(--green); } .n.bad { color: var(--danger); } .n.ice { color: var(--ice); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 16px 18px; margin-bottom: 14px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+  .muted { color: var(--muted); font-size: 13px; }
+
+  /* Logs */
+  .log-list { max-height: 340px; overflow: auto; }
+  .log-item {
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+    margin-bottom: 8px; background: #0d1422; cursor: pointer; transition: border-color .15s;
+  }
+  .log-item:hover { border-color: #3a5080; }
+  .log-item.pass { border-left: 3px solid var(--green); }
+  .log-item.fail { border-left: 3px solid var(--danger); }
+  .log-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .log-name { font-weight: 700; }
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 800;
+  }
+  .b-pass { background: #123524; color: var(--green); }
+  .b-fail { background: #3a1520; color: #ff8fa3; }
+  .b-live { background: #123524; color: var(--green); }
+  .b-off { background: #243056; color: #9aa3c7; }
+  .b-upd { background: #1a3050; color: var(--ice); }
+  .b-old { background: #3a3010; color: var(--warn); }
+  .log-detail {
+    display: none; margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); line-height: 1.55;
+  }
+  .log-item.open .log-detail { display: block; }
+  .log-detail b { color: var(--text); }
+  pre.err {
+    background: #1a1018; color: #ffb0c0; border-radius: 8px; padding: 8px 10px;
+    overflow: auto; font-size: 11px; margin: 6px 0 0; white-space: pre-wrap; word-break: break-word;
+  }
+
+  /* Buttons bar */
+  .actions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 8px;
+  }
+  @media (max-width: 600px) { .actions { grid-template-columns: 1fr; } }
+  .action-btn {
+    border: 0; border-radius: 14px; padding: 16px 14px; font-weight: 800;
+    cursor: pointer; font-size: 14px; letter-spacing: .02em; color: #fff;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .action-btn span { font-size: 11px; font-weight: 600; opacity: .85; }
+  .a1 { background: linear-gradient(135deg, #1a6fcc, #3b9eff); }
+  .a2 { background: linear-gradient(135deg, #1a5a40, #2dd4a8); color: #062; }
+  .a3 { background: linear-gradient(135deg, #3a2a10, #ffc14d); color: #2a1a00; }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.on { display: block; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  input, textarea, select {
+    width: 100%; background: #0d1422; border: 1px solid var(--line);
+    color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 14px;
+  }
+  textarea { min-height: 70px; resize: vertical; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  button.btn, button.btn2, button.btn3, button.btn-danger {
+    border: 0; border-radius: 10px; padding: 11px 16px; font-weight: 600;
+    cursor: pointer; font-size: 14px;
+  }
+  .btn { background: var(--accent); color: #fff; }
+  .btn2 { background: #1e2a42; color: var(--text); }
+  .btn3 { background: var(--green); color: #062; }
+  .btn-danger { background: var(--danger); color: #fff; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  tr.dev-row { cursor: pointer; }
+  tr.dev-row:hover td { background: #0d1422; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    background: #1e2a42; font-size: 11px; margin: 1px 2px 1px 0;
+  }
+  .dev-extra {
+    display: none; grid-column: 1 / -1; padding: 8px 6px 12px;
+    font-size: 12px; color: var(--muted); line-height: 1.55;
+  }
+  tr.open .dev-extra { display: block; }
+
+  .prevtitle { font-size: 11px; letter-spacing: .1em; color: var(--muted); font-weight: 700; margin: 16px 0 8px; }
+  .prev { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 20px; color: #fff;
+          background: linear-gradient(90deg,#1a6fcc,#3b9eff,#7ec8ff); }
+  .prev .rk { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.2); display: grid; place-items: center;
+              font-size: 22px; animation: bob .7s ease-in-out infinite alternate; }
+  @keyframes bob { to { transform: translateY(-3px); } }
+  .prev .tx { flex: 1; min-width: 0; } .prev .t1 { font-weight: 700; font-size: 15px; }
+  .prev .t2 { font-size: 12px; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prev .bt { background: #fff; color: #1a5a9a; font-weight: 700; font-size: 13px; padding: 9px 14px; border-radius: 20px; }
+  .pop { border-radius: 22px; overflow: hidden; background: #fff; color: #1b2540; max-width: 300px; margin: 12px auto 0; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  .pop .ph { background: linear-gradient(135deg,#1a6fcc,#3b9eff,#7ec8ff); color: #fff; text-align: center; padding: 16px 14px 12px; }
+  .pop .ph .rk2 { font-size: 36px; display: inline-block; animation: bob .7s ease-in-out infinite alternate; }
+  .pop .ph .tt { font-weight: 800; font-size: 17px; } .pop .ph .vp { display: inline-block; margin-top: 5px; background: rgba(255,255,255,.25); border-radius: 12px; padding: 2px 12px; font-size: 12px; font-weight: 700; }
+  .pop .pb { padding: 12px 16px 14px; } .pop .wn { font-size: 10px; letter-spacing: .1em; color: #8a94a6; font-weight: 700; }
+  .pop .mm { font-size: 13px; margin: 4px 0 8px; } .pop .go { text-align: center; color: #fff; font-weight: 700; padding: 10px; border-radius: 16px; background: linear-gradient(90deg,#1a6fcc,#3b9eff); }
+
+  #toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 80px); background: #123524; color: #6dffb0; padding: 12px 20px;
+           border-radius: 14px; font-weight: 700; transition: transform .35s; z-index: 60; max-width: 90vw; }
+  #toast.on { transform: translate(-50%, 0); } #toast.err { background: #3a1520; color: #ff8fa3; }
+  pre.json {
+    background: #0d1422; border-radius: 10px; padding: 12px;
+    overflow: auto; font-size: 12px; border: 1px solid var(--line); display: none; margin-top: 12px;
+  }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip {
+    background: #0d1422; border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 12px; font-size: 12px; color: var(--muted); cursor: pointer; font-weight: 600;
+  }
+  .chip.on { background: #1a3050; color: var(--ice); border-color: #3b9eff; }
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="hero">
+    <h1>CRAZYTYPE KEYBOARD ADMIN PANEL</h1>
+    <div class="meta">
+      <div><span class="dot"></span><b id="clock">—</b></div>
+      <div>📅 <b id="dateLine">—</b></div>
+      <div>📍 <b id="adminLoc">Detecting…</b></div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat-card"><div class="n ice" id="sTotal">—</div><div class="l">Total devices</div></div>
+    <div class="stat-card"><div class="n ok" id="sPass">—</div><div class="l">Passed</div></div>
+    <div class="stat-card"><div class="n bad" id="sIssue">—</div><div class="l">Issues</div></div>
+    <div class="stat-card"><div class="n ice" id="sLive">—</div><div class="l">Live update</div></div>
+  </div>
+
+  <!-- LOGS -->
+  <div class="card">
+    <h2>📋 Device Logs</h2>
+    <div class="filters">
+      <div class="chip on" data-f="all" onclick="setLogFilter('all')">All</div>
+      <div class="chip" data-f="pass" onclick="setLogFilter('pass')">Passed</div>
+      <div class="chip" data-f="fail" onclick="setLogFilter('fail')">Issues</div>
+    </div>
+    <div class="log-list" id="logList">
+      <div class="muted">Loading devices…</div>
+    </div>
+  </div>
+
+  <!-- ACTION BUTTONS -->
+  <div class="actions">
+    <button class="action-btn a1" onclick="showPanel('update')">
+      🚀 Send Update
+      <span>Publish new APK version</span>
+    </button>
+    <button class="action-btn a2" onclick="showPanel('devices')">
+      📱 Check Devices
+      <span>Model · name · location</span>
+    </button>
+    <button class="action-btn a3" onclick="showPanel('updates')">
+      ✅ Check Updates
+      <span>Who updated / who didn't</span>
+    </button>
+    <button class="action-btn a1" onclick="showPanel('suggestions')" style="background:linear-gradient(135deg,#4a3080,#8b5cf6)">
+      💡 Suggestions
+      <span>short=full · publish to keyboards</span>
+    </button>
+  </div>
+
+  <!-- PANEL: SEND UPDATE -->
+  <div class="card panel" id="panel-update">
+    <h2>🚀 Send Update</h2>
+    <label>Version code (integer, must be higher than installed)</label>
+    <input id="versionCode" type="number" value="31" oninput="touchedCode=true" />
+    <div class="muted" id="codeHint" style="margin-top:4px"></div>
+    <label>Version name</label>
+    <input id="versionName" value="3.0.9" oninput="renderPrev()" />
+    <label>APK / download URL (direct link)</label>
+    <input id="apkUrl" placeholder="https://your-host.com/MrCrazyKeyboard.apk" />
+    <label>Update message (shown in app)</label>
+    <textarea id="message" oninput="renderPrev()">Themes grid · Suggestions (cong→congratulations) · Frost keys · Month-end typing summary · Winter banners</textarea>
+    <label>Force update (user cannot dismiss)</label>
+    <select id="force" onchange="renderPrev()"><option value="false">No</option><option value="true">Yes</option></select>
+    <div class="prevtitle">PREVIEW — banner</div>
+    <div class="prev"><div class="rk">❄️</div><div class="tx"><div class="t1" id="pT">❄ Winter Update available</div><div class="t2" id="pS">Version —</div></div><div class="bt">⬇ Update</div></div>
+    <div class="prevtitle">PREVIEW — popup</div>
+    <div class="pop"><div class="ph"><div class="rk2">❄️</div><div class="tt" id="ppT">New Update Available!</div><div class="vp" id="ppV">v—</div></div>
+      <div class="pb"><div class="wn">WHAT'S NEW</div><div class="mm" id="ppM">—</div><div class="go">⬇  Update Now</div></div></div>
+    <div class="prevtitle">LIVE ON FIREBASE</div>
+    <div class="muted" id="liveNow">loading…</div>
+    <div class="row">
+      <button class="btn3" onclick="downloadJson()">Download update.json</button>
+      <button class="btn" onclick="publishFirebase()">Publish to Firebase</button>
+      <button class="btn2" onclick="previewJson()">Preview JSON</button>
+    </div>
+    <pre class="json" id="preview"></pre>
+  </div>
+
+  <!-- PANEL: CHECK DEVICES -->
+  <div class="card panel" id="panel-devices">
+    <h2>📱 Check Devices</h2>
+    <p class="muted">Tap a row for last seen + location details</p>
+    <div class="row" style="margin-top:0;margin-bottom:10px">
+      <button class="btn2" onclick="loadAll()">Refresh</button>
+      <button class="btn-danger" onclick="clearOldDevices()">Clear offline &gt; 30d</button>
+    </div>
+    <div style="max-height:420px;overflow:auto">
+      <table>
+        <thead><tr><th>Device</th><th>Model</th><th>App</th><th>Seen</th></tr></thead>
+        <tbody id="deviceTable"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PANEL: CHECK UPDATES -->
+  <div class="card panel" id="panel-updates">
+    <h2>✅ Check Updates</h2>
+    <p class="muted">Compared against live published version code</p>
+    <div id="updSummary" class="muted" style="margin-bottom:10px">—</div>
+    <div style="max-height:420px;overflow:auto">
+      <table>
+        <thead><tr><th>Device</th><th>Installed</th><th>Status</th><th>Seen</th></tr></thead>
+        <tbody id="updTable"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- PANEL: SUGGESTIONS -->
+  <div class="card panel" id="panel-suggestions">
+    <h2>💡 Suggestions (admin → all keyboards)</h2>
+    <p class="muted">Format: one per line <b>short=full text</b>. Example: <code>cong=congratulations</code></p>
+    <label>Suggestions text</label>
+    <textarea id="sugText" style="min-height:180px;font-family:ui-monospace,monospace;font-size:13px" placeholder="cong=congratulations
+appr=appreciate
+thx=thank you so much
+admin=CrazyType Admin is the best!"></textarea>
+    <div class="row">
+      <button class="btn3" onclick="publishSuggestions()">Publish to Firebase</button>
+      <button class="btn2" onclick="loadSuggestions()">Load current</button>
+      <button class="btn2" onclick="fillSampleSug()">Sample</button>
+    </div>
+    <div class="muted" id="sugStatus" style="margin-top:10px">—</div>
+  </div>
+
+  <!-- CONFIG -->
+  <div class="card">
+    <h2>⚙️ Backend config</h2>
+    <label>Update JSON public URL</label>
+    <input id="updateUrl" value="https://nazim-8c4cf-default-rtdb.firebaseio.com/mrcrazy_keyboard/update.json" />
+    <label>Firebase Realtime Database root</label>
+    <input id="firebaseRoot" value="https://nazim-8c4cf-default-rtdb.firebaseio.com" />
+    <div class="row">
+      <button class="btn2" onclick="saveCfg()">Save config</button>
+      <button class="btn2" onclick="loadCfg(); loadAll();">Reload</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const BASE_CODE = 30; // current shipped 3.0.8
+let maxSeen = BASE_CODE, touchedCode = false; // next publish use 31+
+let allDevices = [];
+let liveUpdate = null;
+let logFilter = 'all';
+
+function toast(t, err) {
+  const el = $('toast'); el.textContent = t; el.className = (err ? 'err ' : '') + 'on';
+  setTimeout(() => el.classList.remove('on'), 3500);
+}
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function ago(ts) {
+  if (!ts) return '—';
+  const d = Date.now() - Number(ts);
+  const m = Math.floor(d / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + 'm ago';
+  const h = Math.floor(m / 60);
+  if (h < 48) return h + 'h ago';
+  return Math.floor(h / 24) + 'd ago';
+}
+function placeOf(d) {
+  const parts = [];
+  if (d.area) parts.push(d.area);
+  if (d.city) parts.push(d.city);
+  if (!parts.length && (d.lat || d.lon)) parts.push(Number(d.lat).toFixed(3) + ', ' + Number(d.lon).toFixed(3));
+  return parts.join(' · ') || '—';
+}
+function isPassed(d) {
+  if (d.status === 'issue') return false;
+  if (d.status === 'passed') return true;
+  if (d.safeMode === true) return false;
+  if (Number(d.failCount || 0) > 0) return false;
+  if (d.lastError || d.lastFail) return false;
+  return true;
+}
+function hasIssue(d) { return !isPassed(d); }
+
+/* Clock + location for admin header */
+function tickClock() {
+  const now = new Date();
+  $('clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  $('dateLine').textContent = now.toLocaleDateString([], { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+}
+setInterval(tickClock, 1000); tickClock();
+
+function detectAdminLoc() {
+  if (!navigator.geolocation) {
+    $('adminLoc').textContent = 'Location unavailable';
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(async pos => {
+    try {
+      const { latitude: lat, longitude: lon } = pos.coords;
+      const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=12`;
+      const r = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+      const j = await r.json();
+      const a = j.address || {};
+      const city = a.city || a.town || a.village || a.state || '';
+      const area = a.suburb || a.neighbourhood || a.county || '';
+      $('adminLoc').textContent = [area, city].filter(Boolean).join(' · ') || (lat.toFixed(3) + ', ' + lon.toFixed(3));
+    } catch (e) {
+      $('adminLoc').textContent = pos.coords.latitude.toFixed(3) + ', ' + pos.coords.longitude.toFixed(3);
+    }
+  }, () => { $('adminLoc').textContent = 'Permission denied'; }, { timeout: 8000 });
+}
+detectAdminLoc();
+
+function showPanel(name) {
+  ['update', 'devices', 'updates', 'suggestions'].forEach(n => {
+    const el = $('panel-' + n);
+    if (el) el.classList.toggle('on', n === name);
+  });
+  if (name === 'devices' || name === 'updates' || name === 'update') loadAll();
+  const p = $('panel-' + name);
+  if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function setLogFilter(f) {
+  logFilter = f;
+  document.querySelectorAll('.filters .chip').forEach(c => c.classList.toggle('on', c.dataset.f === f));
+  renderLogs();
+}
+
+function renderLogs() {
+  const box = $('logList');
+  if (!allDevices.length) {
+    box.innerHTML = '<div class="muted">No devices yet — open keyboard on a phone to see logs.</div>';
+    return;
+  }
+  let list = allDevices.slice();
+  if (logFilter === 'pass') list = list.filter(isPassed);
+  if (logFilter === 'fail') list = list.filter(hasIssue);
+  if (!list.length) {
+    box.innerHTML = '<div class="muted">No entries in this filter.</div>';
+    return;
+  }
+  box.innerHTML = list.map((d, i) => {
+    const pass = isPassed(d);
+    const title = escapeHtml(d.name || d.model || d.id || 'Device');
+    const model = escapeHtml(d.model || '');
+    const issueBits = [];
+    if (d.safeMode) issueBits.push('Safe mode ON');
+    if (Number(d.failCount || 0) > 0) issueBits.push('Fails: ' + d.failCount);
+    if (d.lastFail) issueBits.push('Fail: ' + d.lastFail);
+    if (d.lastError) issueBits.push('Error recorded');
+    if (d.stage) issueBits.push('Stage: ' + d.stage);
+    const summary = pass
+      ? 'Keyboard running normally'
+      : (issueBits[0] || 'Issue detected');
+    return `<div class="log-item ${pass ? 'pass' : 'fail'}" onclick="this.classList.toggle('open')">
+      <div class="log-top">
+        <div class="log-name">${title} <span class="pill">${model}</span></div>
+        <span class="badge ${pass ? 'b-pass' : 'b-fail'}">${pass ? 'PASSED DEVICE' : 'ISSUE'}</span>
+      </div>
+      <div class="muted" style="margin-top:4px">${escapeHtml(summary)} · ${ago(d.lastSeen)} · ${escapeHtml(placeOf(d))}</div>
+      <div class="log-detail">
+        <div><b>Name:</b> ${title}</div>
+        <div><b>Model:</b> ${model}</div>
+        <div><b>Android:</b> ${escapeHtml(d.android || '—')}</div>
+        <div><b>App:</b> v${escapeHtml(String(d.appVersion || ''))} (code ${d.versionCode || '—'})</div>
+        <div><b>Last seen:</b> ${ago(d.lastSeen)} <span class="muted">(${d.lastSeen ? new Date(Number(d.lastSeen)).toLocaleString() : '—'})</span></div>
+        <div><b>Location:</b> ${escapeHtml(placeOf(d))}</div>
+        <div><b>Starts OK / Fail:</b> ${d.okCount || 0} / ${d.failCount || 0}</div>
+        <div><b>Safe mode:</b> ${d.safeMode ? 'ON' : 'off'}</div>
+        ${d.stage ? `<div><b>Last stage:</b> ${escapeHtml(d.stage)}</div>` : ''}
+        ${d.lastFail ? `<div><b>Last failure:</b> ${escapeHtml(d.lastFail)}</div>` : ''}
+        ${d.lastError ? `<pre class="err">${escapeHtml(d.lastError)}</pre>` : ''}
+        ${pass ? '<div style="margin-top:6px;color:var(--green)"><b>✓ PASSED DEVICE</b> — no errors reported</div>' : '<div style="margin-top:6px;color:var(--danger)"><b>⚠ ISSUE</b> — see details above</div>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderDevicesTable() {
+  const tb = $('deviceTable');
+  if (!allDevices.length) {
+    tb.innerHTML = '<tr><td colspan="4" class="muted">No devices</td></tr>';
+    return;
+  }
+  tb.innerHTML = allDevices.map((d, idx) => {
+    const name = escapeHtml(d.name || 'Device');
+    const model = escapeHtml(d.model || '—');
+    return `<tr class="dev-row" onclick="toggleDevRow(this)">
+      <td><b>${name}</b></td>
+      <td>${model}<br><span class="pill">Android ${escapeHtml(d.android || '')}</span></td>
+      <td>v${escapeHtml(String(d.appVersion || ''))}<br><span class="muted">code ${d.versionCode || '—'}</span></td>
+      <td>${ago(d.lastSeen)}</td>
+      <td class="dev-extra" colspan="4">
+        <b>Last seen:</b> ${d.lastSeen ? new Date(Number(d.lastSeen)).toLocaleString() : '—'} (${ago(d.lastSeen)})<br>
+        <b>Location:</b> ${escapeHtml(placeOf(d))}<br>
+        <b>ID:</b> <span class="muted">${escapeHtml(d.id || '—')}</span><br>
+        <b>Status:</b> ${isPassed(d) ? '<span class="badge b-pass">PASSED</span>' : '<span class="badge b-fail">ISSUE</span>'}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function toggleDevRow(tr) {
+  tr.classList.toggle('open');
+}
+
+function renderUpdatesTable() {
+  const tb = $('updTable');
+  const liveCode = liveUpdate ? Number(liveUpdate.versionCode || 0) : 0;
+  const liveName = liveUpdate ? (liveUpdate.versionName || '') : '';
+  if (!allDevices.length) {
+    tb.innerHTML = '<tr><td colspan="4" class="muted">No devices</td></tr>';
+    $('updSummary').textContent = 'No device data';
+    return;
+  }
+  let updated = 0, outdated = 0;
+  tb.innerHTML = allDevices.map(d => {
+    const code = Number(d.versionCode || 0);
+    const ok = liveCode > 0 ? code >= liveCode : true;
+    if (ok) updated++; else outdated++;
+    const st = liveCode <= 0
+      ? '<span class="badge b-off">NO LIVE UPDATE</span>'
+      : ok
+        ? '<span class="badge b-upd">UPDATED</span>'
+        : '<span class="badge b-old">NOT UPDATED</span>';
+    return `<tr>
+      <td><b>${escapeHtml(d.name || d.model || d.id || 'Device')}</b><br><span class="pill">${escapeHtml(d.model || '')}</span></td>
+      <td>v${escapeHtml(String(d.appVersion || ''))} (${code || '—'})</td>
+      <td>${st}</td>
+      <td>${ago(d.lastSeen)}</td>
+    </tr>`;
+  }).join('');
+  $('updSummary').innerHTML = liveCode > 0
+    ? `Live target: <b>v${escapeHtml(liveName)}</b> (code ${liveCode}) · <span style="color:var(--green)">${updated} updated</span> · <span style="color:var(--warn)">${outdated} not updated</span>`
+    : 'No live update published yet (or versionCode not higher than base).';
+}
+
+function updateStats() {
+  const total = allDevices.length;
+  const pass = allDevices.filter(isPassed).length;
+  const issue = total - pass;
+  $('sTotal').textContent = total;
+  $('sPass').textContent = pass;
+  $('sIssue').textContent = issue;
+  if (liveUpdate && liveUpdate.apkUrl && Number(liveUpdate.versionCode || 0) > BASE_CODE) {
+    $('sLive').textContent = 'v' + (liveUpdate.versionName || liveUpdate.versionCode);
+  } else {
+    $('sLive').textContent = 'None';
+  }
+}
+
+async function loadDevices() {
+  const root = $('firebaseRoot').value.trim().replace(/\/$/, '');
+  if (!root) {
+    allDevices = [];
+    renderLogs(); renderDevicesTable(); renderUpdatesTable(); updateStats();
+    return;
+  }
+  try {
+    const res = await fetch(root + '/devices.json');
+    const data = await res.json();
+    if (!data) {
+      allDevices = [];
+    } else {
+      const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
+      allDevices = Object.values(data).filter(Boolean)
+        .filter(d => Number(d.lastSeen || 0) >= cutoff)
+        .sort((a, b) => Number(b.lastSeen || 0) - Number(a.lastSeen || 0));
+      maxSeen = Math.max(BASE_CODE, ...allDevices.map(d => Number(d.versionCode || 0)), 0);
+      suggestCode();
+    }
+  } catch (e) {
+    $('logList').innerHTML = '<div class="muted" style="color:var(--danger)">Error loading devices: ' + escapeHtml(e.message) + '</div>';
+    return;
+  }
+  renderLogs();
+  renderDevicesTable();
+  renderUpdatesTable();
+  updateStats();
+}
+
+async function loadLiveNow() {
+  try {
+    const d = await (await fetch($('updateUrl').value.trim() + ( $('updateUrl').value.includes('?') ? '' : '' ))).json();
+    liveUpdate = d;
+    if (!d) { $('liveNow').textContent = 'nothing published yet'; updateStats(); return; }
+    const on = !!d.apkUrl && Number(d.versionCode || 0) > BASE_CODE;
+    $('liveNow').innerHTML = '<span class="badge ' + (on ? 'b-live' : 'b-off') + '">' + (on ? 'LIVE' : 'NO UPDATE') + '</span> v'
+      + escapeHtml(d.versionName || '?') + ' (code ' + (d.versionCode || 0) + ')' + (d.apkUrl ? ' · APK set' : ' · no APK');
+    updateStats();
+    renderUpdatesTable();
+  } catch (e) {
+    $('liveNow').textContent = 'error: ' + e.message;
+    liveUpdate = null;
+  }
+}
+
+
+function fillSampleSug() {
+  $('sugText').value = `cong=congratulations
+congrats=congratulations
+appr=appreciate
+apprec=appreciate
+thx=thank you so much
+pls=please
+tmrw=tomorrow
+asap=as soon as possible
+admin=CrazyType Admin is the best — thank you for this amazing keyboard!
+crazy=CrazyType Keyboard — Winter Edition
+shukriya=Bohat shukriya!
+assalam=Assalamu Alaikum`;
+}
+
+async function loadSuggestions() {
+  const root = $('firebaseRoot').value.trim().replace(/\/$/, '');
+  if (!root) return alert('Firebase root required');
+  $('sugStatus').textContent = 'Loading…';
+  try {
+    const res = await fetch(root + '/mrcrazy_keyboard/suggestions.json');
+    const d = await res.json();
+    if (!d) { $('sugText').value = ''; $('sugStatus').textContent = 'Empty — nothing published yet'; return; }
+    $('sugText').value = (typeof d === 'string') ? d : (d.text || '');
+    $('sugStatus').textContent = 'Loaded from Firebase';
+  } catch (e) {
+    $('sugStatus').textContent = 'Load error: ' + e.message;
+  }
+}
+
+async function publishSuggestions() {
+  const root = $('firebaseRoot').value.trim().replace(/\/$/, '');
+  if (!root) return alert('Firebase root required');
+  const text = ($('sugText').value || '').trim();
+  if (!text) return alert('Write at least one short=full line');
+  try {
+    const res = await fetch(root + '/mrcrazy_keyboard/suggestions.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: text, updatedAt: new Date().toISOString() })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const lines = text.split('\n').filter(l => l.trim() && !l.trim().startsWith('#') && l.includes('=')).length;
+    toast('Suggestions live · ' + lines + ' entries — keyboards will pull on next open');
+    $('sugStatus').textContent = 'Published · ' + lines + ' suggestions · ' + new Date().toLocaleString();
+  } catch (e) {
+    toast('Publish failed: ' + e.message, true);
+    $('sugStatus').textContent = 'Failed: ' + e.message;
+  }
+}
+
+function loadAll() { loadDevices(); loadLiveNow(); }
+
+function renderPrev() {
+  $('ppT').textContent = $('force').value === 'true' ? 'Update Required!' : 'New Update Available!';
+  $('ppV').textContent = 'v' + ($('versionName').value.trim() || '—');
+  $('ppM').textContent = $('message').value.trim() || 'Bug fixes and improvements.';
+  const vn = $('versionName').value.trim() || '—';
+  const msg = $('message').value.trim();
+  $('pT').textContent = $('force').value === 'true' ? '❄ Update required' : '❄ Winter Update available';
+  $('pS').textContent = 'Version ' + vn + (msg ? '  ·  ' + msg : '');
+}
+function suggestCode() {
+  const n = maxSeen + 1;
+  if (!touchedCode) $('versionCode').value = n;
+  $('codeHint').textContent = 'Highest installed code on devices: ' + maxSeen + ' → use ' + n + ' or higher.';
+}
+function saveCfg() {
+  localStorage.setItem('mk_update_url', $('updateUrl').value.trim());
+  localStorage.setItem('mk_firebase', $('firebaseRoot').value.trim().replace(/\/$/, ''));
+  toast('Config saved');
+}
+function loadCfg() {
+  $('updateUrl').value = localStorage.getItem('mk_update_url') || $('updateUrl').value;
+  $('firebaseRoot').value = localStorage.getItem('mk_firebase') || 'https://nazim-8c4cf-default-rtdb.firebaseio.com';
+}
+loadCfg();
+
+function buildJson() {
+  return {
+    versionCode: Number($('versionCode').value || 0),
+    versionName: $('versionName').value.trim(),
+    apkUrl: $('apkUrl').value.trim(),
+    message: $('message').value.trim(),
+    force: $('force').value === 'true',
+    publishedAt: new Date().toISOString()
+  };
+}
+function previewJson() {
+  const el = $('preview');
+  el.style.display = 'block';
+  el.textContent = JSON.stringify(buildJson(), null, 2);
+}
+function downloadJson() {
+  const data = buildJson();
+  if (!data.apkUrl) { alert('APK URL required'); return; }
+  if (!data.versionCode) { alert('versionCode required'); return; }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'update.json';
+  a.click();
+}
+async function publishFirebase() {
+  const root = $('firebaseRoot').value.trim().replace(/\/$/, '');
+  if (!root) { alert('Set Firebase root first'); return; }
+  const data = buildJson();
+  if (!data.apkUrl || !data.versionCode) { alert('version + apkUrl required'); return; }
+  if (data.versionCode <= maxSeen) {
+    alert('Code ' + data.versionCode + ' kam hai — devices pe already ' + maxSeen + ' hai. ' + (maxSeen + 1) + ' ya zyada likho.');
+    return;
+  }
+  try {
+    const res = await fetch(root + '/mrcrazy_keyboard/update.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    toast('Update live! Users ko ~1 minute mein banner + popup aa jayega');
+    loadLiveNow();
+  } catch (e) {
+    toast('Publish failed: ' + e.message, true);
+  }
+}
+
+async function clearOldDevices() {
+  const root = $('firebaseRoot').value.trim().replace(/\/$/, '');
+  if (!root) return alert('Firebase root required');
+  if (!confirm('Delete devices not seen in 30 days?')) return;
+  const res = await fetch(root + '/devices.json');
+  const data = await res.json() || {};
+  const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
+  let n = 0;
+  for (const [id, d] of Object.entries(data)) {
+    if (!d || Number(d.lastSeen || 0) < cutoff) {
+      await fetch(root + '/devices/' + id + '.json', { method: 'DELETE' });
+      n++;
+    }
+  }
+  alert('Removed ' + n + ' old devices');
+  loadAll();
+}
+
+renderPrev(); suggestCode();
+loadAll();
+setInterval(loadAll, 30000);
+</script>
+</body>
+</html>
